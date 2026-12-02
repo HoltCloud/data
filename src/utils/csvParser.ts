@@ -1,14 +1,5 @@
 import { CsvData } from '../types';
 
-export const TIME_BUCKETS = [
-  { label: '9:00-10:00', start: 9, end: 10 },
-  { label: '10:00-12:00', start: 10, end: 12 },
-  { label: '12:00-14:00', start: 12, end: 14 },
-  { label: '14:00-16:00', start: 14, end: 16 },
-  { label: '16:00-18:00', start: 16, end: 18 },
-  { label: '18:00-20:00', start: 18, end: 20 },
-];
-
 export function parseTimeToHour(value: unknown): number | null {
   if (value instanceof Date) {
     return Number.isNaN(value.getTime()) ? null : value.getHours();
@@ -17,12 +8,12 @@ export function parseTimeToHour(value: unknown): number | null {
   // Excel stores dates as a day serial; the fractional part is the time.
   if (typeof value === 'number' && Number.isFinite(value)) {
     const fraction = ((value % 1) + 1) % 1;
-    return Math.floor((fraction * 24) + 1e-7);
+    return Math.min(23, Math.floor((fraction * 24) + 1e-7));
   }
 
   if (typeof value !== 'string' || !value.trim()) return null;
   // 支持格式如 2024-07-01 09:30:00 或 09:30:00
-  const timeMatch = value.match(/(?:^|[ T])(\d{1,2}):(\d{2})/);
+  const timeMatch = value.match(/(?:^|[ T])(\d{1,2}):([0-5]\d)(?!\d)/);
   if (!timeMatch) return null;
   const hour = parseInt(timeMatch[1], 10);
   return isNaN(hour) || hour < 0 || hour > 23 ? null : hour;

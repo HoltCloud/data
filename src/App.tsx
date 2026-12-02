@@ -6,6 +6,7 @@ import { DataFilterPage } from './components/DataFilter/DataFilterPage';
 import { BatchTimerPage } from './components/BatchTimer/BatchTimerPage';
 import { DataAnalysisPage } from './components/DataAnalysis/DataAnalysisPage';
 import { FulfillmentStatusPage } from './components/FulfillmentStatus/FulfillmentStatusPage';
+import type { InboundReport } from './utils/inboundAnalysis';
 
 function App() {
   // 导航状态
@@ -18,7 +19,7 @@ function App() {
   const [currentTime, setCurrentTime] = useState(new Date());
 
   // 数据分析页状态
-  const [analysisBuckets, setAnalysisBuckets] = useState<number[]>([0, 0, 0, 0, 0, 0]);
+  const [inboundReport, setInboundReport] = useState<InboundReport | null>(null);
 
   // 履约状态页状态
   const [fulfillmentBuckets, setFulfillmentBuckets] = useState<{ name: string; count: number }[]>([]);
@@ -265,10 +266,7 @@ function App() {
           />
         )}
         {activePage === 'dataAnalysis' && (
-          <DataAnalysisPage
-            buckets={analysisBuckets}
-            setBuckets={setAnalysisBuckets}
-          />
+          <DataAnalysisPage report={inboundReport} setReport={setInboundReport} />
         )}
         {activePage === 'fulfillmentStatus' && (
           <FulfillmentStatusPage
