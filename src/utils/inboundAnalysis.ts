@@ -28,9 +28,18 @@ export function analyzeInbound(rows: Record<string, unknown>[]) {
   const hasInboundQuantity = quantityColumn !== undefined && INBOUND_QUANTITY_COLUMNS.includes(quantityColumn);
   let invalidQuantityRows = 0;
   let unassignedTimeRows = 0;
+  const hasQualityPriceColumn = headers.has('质检价格');
+  let qualityPriceTotalCents = 0;
+  let missingQualityPriceRows = 0;
 
   for (const source of rows) {
     const row = Object.fromEntries(Object.entries(source).map(([key, value]) => [key.trim(), value]));
+    if (hasQualityPriceColumn) {
+      const priceCents = parseQualityPriceCents(row['质检价格']);
+      if (priceCents === null) missingQualityPriceRows++;
+      else qualityPriceTotalCents += priceCents;
+    }
+
     const quantityText = quantityColumn ? String(row[quantityColumn] ?? '').trim() : '1';
     const quantity = Number(quantityText);
     if (!quantityText || !Number.isFinite(quantity) || quantity < 0) {
@@ -61,7 +70,23 @@ export function analyzeInbound(rows: Record<string, unknown>[]) {
     missingColumns,
     invalidQuantityRows,
     unassignedTimeRows,
+    hasQualityPriceColumn,
+    qualityPriceTotal: hasQualityPriceColumn && missingQualityPriceRows < rows.length
+      ? qualityPriceTotalCents / 100
+      : null,
+    missingQualityPriceRows,
   };
+}
+
+function parseQualityPriceCents(value: unknown): number | null {
+  if (typeof value !== 'number' && typeof value !== 'string') return null;
+  const text = String(value).trim().replace(/^[¥￥]\s*/, '').replace(/\s*元$/, '');
+  const parts = /^([+-]?)(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2})0*)?$/.exec(text);
+  if (!parts) return null;
+  const [, sign, whole, fraction = ''] = parts;
+  const cents = Number(whole.replace(/,/g, '')) * 100 + Number(fraction.padEnd(2, '0'));
+  if (!Number.isSafeInteger(cents)) return null;
+  return sign === '-' ? -cents : cents;
 }
 
 function firstText(row: Record<string, unknown>, keys: string[]) {

@@ -4,6 +4,7 @@ import * as XLSX from 'xlsx';
 import { analyzeInbound, type InboundReport } from '../../utils/inboundAnalysis';
 
 const number = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 3 });
+const amount = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const hourLabel = (hour: number) => String(hour).padStart(2, '0') + ':00';
 
 interface Props {
@@ -79,7 +80,7 @@ export function DataAnalysisPage({ report, setReport }: Props) {
 
       {report && (
         <div className="mt-6 space-y-6">
-          <dl className="grid grid-cols-2 gap-3 sm:gap-5">
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
             {[
               { label: '入库总量', value: canShowInbound ? merchantTotal : null, color: 'text-[#FFBE98]' },
               { label: '质检中总量', value: canShowQuality ? qualityTotal : null, color: 'text-teal-300' },
@@ -92,6 +93,20 @@ export function DataAnalysisPage({ report, setReport }: Props) {
                 </dd>
               </div>
             ))}
+            <div className="col-span-2 rounded-2xl border border-slate-700/70 bg-slate-900/55 p-4 sm:col-span-1 sm:p-6">
+              <dt className="text-sm text-slate-400">质检价格合计</dt>
+              <dd className="mt-2 break-words text-3xl font-semibold tabular-nums text-sky-300">
+                {report.qualityPriceTotal === null ? '—' : amount.format(report.qualityPriceTotal)}
+                {report.qualityPriceTotal !== null && <span className="ml-2 text-sm text-slate-400">元</span>}
+              </dd>
+              <dd className="mt-1 text-sm text-slate-400">
+                {!report.hasQualityPriceColumn && '表中缺少「质检价格」列。'}
+                {report.hasQualityPriceColumn && report.qualityPriceTotal === null && '「质检价格」列没有有效金额。'}
+                {report.qualityPriceTotal !== null && (report.missingQualityPriceRows > 0
+                  ? `已汇总有效金额，跳过 ${report.missingQualityPriceRows} 行空白或无效价格。`
+                  : '按当前订单表汇总。')}
+              </dd>
+            </div>
           </dl>
           <p className="text-sm leading-relaxed text-slate-400">
             {report.quantityColumn ? `按「${report.quantityColumn}」汇总。` : '按记录统计，每行计 1 单。'}

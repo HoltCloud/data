@@ -2,6 +2,23 @@ import { describe, expect, it } from 'vitest';
 import { analyzeInbound } from './inboundAnalysis';
 
 describe('inbound analysis', () => {
+  it('adds order prices regardless of inbound time, status or quantity', () => {
+    const report = analyzeInbound([
+      { 入库时间: '', 入库件数: '', 订单履约状态: '已取消', 质检价格: 0.1 },
+      { 入库时间: '16:00', 入库件数: 15, 订单履约状态: '质检中', 质检价格: '￥1,000.20元' },
+      { 质检价格: '0' },
+      { 质检价格: '未知' },
+    ]);
+    expect(report.qualityPriceTotal).toBe(1000.30);
+    expect(report.missingQualityPriceRows).toBe(1);
+  });
+
+  it('distinguishes missing or invalid prices from a zero total', () => {
+    expect(analyzeInbound([{ 保价金额: 123 }]).qualityPriceTotal).toBeNull();
+    expect(analyzeInbound([{ 质检价格: '' }]).qualityPriceTotal).toBeNull();
+    expect(analyzeInbound([{ 质检价格: 0 }]).qualityPriceTotal).toBe(0);
+  });
+
   it('uses QIC quantities and separates hourly and merchant totals', () => {
     const report = analyzeInbound([
       { 入库时间: '00:00', 商家名称: ' 商家甲 ', 入库件数: 2, 订单履约状态: ' 质检中' },
