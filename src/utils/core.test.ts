@@ -57,6 +57,19 @@ describe('data normalization', () => {
     expect([...new Set(results.flatMap(result => result.data))]).toEqual(eligibleRows);
   });
 
+  it('excludes weights containing 覆层 or 总重 from the coating remarks filter', () => {
+    const remarks = '贵金属纯度不包括表层';
+    const rows = [
+      { 重量: '2g（覆层）', 备注: remarks },
+      { 重量: '2g（含覆层）', 备注: remarks },
+      { 重量: '总重2g', 备注: remarks },
+      { 重量: '2g', 备注: remarks },
+      { 重量: '2g', 备注: '' },
+    ];
+
+    expect(filterData(rows).find(result => result.name === '覆层称重备注筛选')?.data).toEqual([rows[3]]);
+  });
+
   it('excludes 银婆婆 and 贵玲珑 from the missing jewelry type filter', () => {
     const results = filterData([
       { '商品名称': '银婆婆手链', '饰品类型': '', '质检价格': '10' },

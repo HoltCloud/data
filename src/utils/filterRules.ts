@@ -285,7 +285,7 @@ const FILTER_RULES: { name: string; filter: (row: CsvData) => boolean }[] = [
   {
     name: "覆层称重备注筛选",
     filter: all(
-      no("重量", "含覆层"),
+      no("重量", "覆层"),
       no("重量", "总重"),
       has("备注", "贵金属纯度不包括表层"),
     ),
